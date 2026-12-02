@@ -1,0 +1,4 @@
+<?php
+namespace App\Http\Requests;
+use Illuminate\Foundation\Http\FormRequest;
+class StoreGuestRequest extends FormRequest {public function authorize():bool{return $this->user()->hasAccess('guests.manage');}public function rules():array{return ['first_name'=>'required|string|max:100','last_name'=>'required|string|max:100','email'=>'nullable|email|max:255','phone'=>'nullable|string|max:30','document_type'=>'nullable|string|max:30','document_number'=>'nullable|string|max:100','preferences'=>'nullable|string|max:2000','notes'=>'nullable|string|max:4000'];}public function permitted():array{$d=$this->validated();if(!$this->user()->hasAccess('guests.documents')){abort_if(array_key_exists('document_type',$d)||array_key_exists('document_number',$d),403);}if(!$this->user()->hasAccess('guests.notes'))abort_if(array_key_exists('notes',$d),403);return $d;}}

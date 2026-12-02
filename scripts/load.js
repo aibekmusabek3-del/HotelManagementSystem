@@ -1,0 +1,6 @@
+import http from 'k6/http';
+import {check,sleep} from 'k6';
+export const options={stages:[{duration:'15s',target:10},{duration:'30s',target:20},{duration:'15s',target:0}],thresholds:{http_req_failed:['rate<0.01'],http_req_duration:['p(95)<1000']}};
+const base=__ENV.BASE_URL||'http://localhost:8080';
+export function setup(){if(!__ENV.DEMO_PASSWORD)throw new Error('Set DEMO_PASSWORD in the environment');const headers={Accept:'application/json',Origin:base,Referer:base+'/'};const csrf=http.get(base+'/sanctum/csrf-cookie',{headers});if(csrf.status!==204)throw new Error('CSRF failed');const jar=http.cookieJar();const token=decodeURIComponent(jar.cookiesForURL(base)['XSRF-TOKEN'][0]);const login=http.post(base+'/api/v1/login',JSON.stringify({email:'admin@hotel.test',password:__ENV.DEMO_PASSWORD}),{headers:{...headers,'Content-Type':'application/json','X-XSRF-TOKEN':token}});if(login.status!==200)throw new Error('Login failed');return {cookies:jar.cookiesForURL(base)};}
+export default function(data){const headers={Accept:'application/json',Origin:base,Referer:base+'/'};const cookies={};for(const [key,values] of Object.entries(data.cookies))cookies[key]=values[0];const path=['/api/v1/rooms','/api/v1/guests','/api/v1/bookings'][Math.floor(Math.random()*3)];const r=http.get(base+path,{headers,cookies});check(r,{'HTTP 200':x=>x.status===200});sleep(0.3);}

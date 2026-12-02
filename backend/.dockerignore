@@ -1,0 +1,6 @@
+.env
+vendor
+storage/app/private/*
+storage/logs/*
+bootstrap/cache/*.php
+.phpunit.cache

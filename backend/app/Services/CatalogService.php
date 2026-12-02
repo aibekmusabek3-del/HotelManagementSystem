@@ -1,0 +1,10 @@
+<?php
+namespace App\Services;
+use App\Models\{Floor,RoomType,Room,Service};
+use Illuminate\Support\Facades\{DB,Cache};
+class CatalogService {
+ public const MODELS=['floors'=>Floor::class,'room-types'=>RoomType::class,'rooms'=>Room::class,'services'=>Service::class];
+ public function list(string $catalog,array $filter){$class=self::MODELS[$catalog];if($catalog==='rooms')return $class::with('floor','roomType')->when($filter['floor_id']??null,fn($q,$v)=>$q->where('floor_id',$v))->when($filter['room_type_id']??null,fn($q,$v)=>$q->where('room_type_id',$v))->when($filter['status']??null,fn($q,$v)=>$q->where('status',$v))->when($filter['search']??null,fn($q,$v)=>$q->where('number','like','%'.$v.'%'))->orderBy('number')->paginate(25);return Cache::remember('catalog:'.$catalog,60,fn()=>$class::orderBy('id')->get());}
+ public function save(string $catalog,?int $id,array $d,int $actor){$class=self::MODELS[$catalog];$result=DB::transaction(function()use($class,$catalog,$id,$d,$actor){$m=$id?$class::lockForUpdate()->findOrFail($id):new $class;if($catalog==='rooms'){$status=$d['status']??($m->exists?$m->status:'available');unset($d['status']);if(!$m->exists){DB::table('floors')->orderBy('id')->lockForUpdate()->get();if(Room::count()>=100)throw \Illuminate\Validation\ValidationException::withMessages(['number'=>'Не более 100 номеров']);$m->fill($d+['status'=>'available'])->save();Audit::record('room',$m->id,'created',['to'=>'available'],$actor);}else{$m->fill($d)->save();}if($status!==$m->status)RoomState::manual($m,$status,$actor);return $m->load('floor','roomType');}$m->fill($d)->save();return $m;});Cache::forget('catalog:'.$catalog);return $result;}
+ public function delete(string $catalog,int $id):void{try{DB::transaction(function()use($catalog,$id){$m=self::MODELS[$catalog]::lockForUpdate()->findOrFail($id);$m->delete();});}catch(\Illuminate\Database\QueryException $e){if($e->getCode()==='23000')throw \Illuminate\Validation\ValidationException::withMessages(['id'=>'Запись используется в системе']);throw $e;}Cache::forget('catalog:'.$catalog);}
+}

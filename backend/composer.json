@@ -1,0 +1,43 @@
+{
+    "name":  "hotel/management",
+    "type":  "project",
+    "require":  {
+                    "php":  "^8.3",
+                    "laravel/framework":  "^13.0",
+                    "laravel/sanctum":  "^4.0",
+                    "ext-pdo_mysql":  "*",
+                    "ext-zip":  "*"
+                },
+    "require-dev":  {
+                        "pestphp/pest":  "^4.0",
+                        "pestphp/pest-plugin-laravel":  "^4.0",
+                        "fakerphp/faker":  "^1.24",
+                        "nunomaduro/collision":  "^8.8",
+                        "mockery/mockery":  "^1.6"
+                    },
+    "autoload":  {
+                     "psr-4":  {
+                                   "App\\":  "app/",
+                                   "Database\\Seeders\\":  "database/seeders/",
+                                   "Database\\Factories\\":  "database/factories/"
+                               }
+                 },
+    "autoload-dev":  {
+                         "psr-4":  {
+                                       "Tests\\":  "tests/"
+                                   }
+                     },
+    "scripts":  {
+                    "post-autoload-dump":  [
+                                               "@php artisan package:discover --ansi"
+                                           ]
+                },
+    "config":  {
+                   "allow-plugins":  {
+                                         "pestphp/pest-plugin":  true
+                                     },
+                   "sort-packages":  true
+               },
+    "minimum-stability":  "stable",
+    "prefer-stable":  true
+}

@@ -1,0 +1,19 @@
+services:
+  backend:
+    image: hotel-management-backend:production-test
+    environment:
+      APP_URL: https://hotel.localhost
+      SANCTUM_STATEFUL_DOMAINS: hotel.localhost
+      CORS_ORIGINS: https://hotel.localhost
+  queue:
+    image: hotel-management-backend:production-test
+    environment:
+      APP_URL: https://hotel.localhost
+      SANCTUM_STATEFUL_DOMAINS: hotel.localhost
+      CORS_ORIGINS: https://hotel.localhost
+  nginx:
+    ports: !override
+      - "127.0.0.1:8081:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./certs/production-local:/etc/nginx/tls:ro

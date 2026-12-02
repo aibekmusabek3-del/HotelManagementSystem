@@ -1,0 +1,52 @@
+.env
+backend/.env
+frontend/.env
+backend/vendor/
+frontend/node_modules/
+frontend/dist/
+backend/storage/logs/*
+backend/storage/app/private/*
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/bootstrap/cache/*.php
+backups/
+certs/
+
+backend/.env.*
+!backend/.env.example
+.env.*
+!.env.example
+frontend/.env.*
+!frontend/.env.example
+backend/.phpunit.cache/
+backend/.phpunit.result.cache
+evidence/*.txt
+evidence/*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Private data
+backups/
+certs/
+storage/
+*.log
+
+# Dependencies
+vendor/
+node_modules/
+dist/
+coverage/
+__pycache__/
+
+# IDE
+.idea/
+.vscode/
+

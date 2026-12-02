@@ -1,0 +1,11 @@
+<?php
+namespace App\Services;
+use App\Models\{HousekeepingTask,Room,User};
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+class TaskService {
+ private function checkAssignee(?int $id):void{if($id){$u=User::findOrFail($id);if(!$u->is_active||!$u->hasRole('housekeeping'))throw ValidationException::withMessages(['assignee_id'=>'Назначить можно активного сотрудника уборки']);}}
+ public function create(array $d,User $u){return DB::transaction(function()use($d,$u){$room=Room::lockForUpdate()->findOrFail($d['room_id']);$this->checkAssignee($d['assignee_id']??null);if(in_array($d['type'],['repair','maintenance'],true)&&RoomState::hasStay($room))throw ValidationException::withMessages(['room_id'=>'Номер занят']);$task=$room->tasks()->create($d+['status'=>empty($d['assignee_id'])?'pending':'assigned']);Audit::record('task',$task->id,'created',['status'=>$task->status],$u->id);RoomState::refresh($room,$u->id);return $task;});}
+ public function assign(HousekeepingTask $task,int $id,User $u){return DB::transaction(function()use($task,$id,$u){Room::lockForUpdate()->findOrFail($task->room_id);$task=HousekeepingTask::lockForUpdate()->findOrFail($task->id);$this->checkAssignee($id);abort_unless(in_array($task->status,['pending','assigned'],true),422);$task->update(['assignee_id'=>$id,'status'=>'assigned']);Audit::record('task',$task->id,'assigned',['assignee_id'=>$id],$u->id);return $task;});}
+ public function transition(HousekeepingTask $task,string $to,User $u){return DB::transaction(function()use($task,$to,$u){$room=Room::lockForUpdate()->findOrFail($task->room_id);$task=HousekeepingTask::lockForUpdate()->findOrFail($task->id);Access::task($u,$task);$allowed=['pending'=>['cancelled'],'assigned'=>['in_progress','cancelled'],'in_progress'=>['completed','cancelled']];abort_unless(in_array($to,$allowed[$task->status]??[],true),422,'Недопустимый переход');if($to==='cancelled')abort_unless($u->hasAccess('tasks.manage'),403);$d=['status'=>$to];if($to==='in_progress')$d['started_at']=now();if(in_array($to,['completed','cancelled'],true))$d['completed_at']=now();Audit::record('task',$task->id,'status',['from'=>$task->status,'to'=>$to],$u->id);$task->update($d);RoomState::refresh($room,$u->id);return $task;});}
+}
